@@ -12,6 +12,8 @@ DAISY started as a simple question: can non-engineers use Gemini for real work w
 
 129 users, 3 months in production, then decommissioned when Anthropic Claude rolled out org-wide. That's not a failure — that was always the exit condition. I open-sourced a sanitized version because the architecture is worth sharing even if the product isn't running anymore.
 
+The teardown turned out to be worth writing up on its own. The backup that three separate documents said existed had never been taken, and when it finally ran it did not hold what any of us assumed it did. [Decommission Notes](docs/DECOMMISSION.md) has that story.
+
 ---
 
 ## AI Tools Shipped
@@ -73,10 +75,13 @@ daisy-ai-hub/
 │   ├── nuxt.config.ts
 │   ├── package.json
 │   └── Dockerfile
+├── tools/
+│   └── decommission_audit.py   # read-only pre-teardown dependency audit
 └── docs/
     ├── SETUP.md            # step-by-step environment rebuild guide
     ├── SANITIZATION.md     # what was changed from the production version
-    └── LESSONS_LEARNED.md  # production insights
+    ├── LESSONS_LEARNED.md  # production insights
+    └── DECOMMISSION.md     # how it was turned off, and what the backup held
 ```
 
 ---
@@ -89,3 +94,8 @@ daisy-ai-hub/
 - [Setup Guide](docs/SETUP.md) — rebuild from scratch in a new GCP project
 - [Sanitization Notes](docs/SANITIZATION.md) — what changed from production
 - [Lessons Learned](docs/LESSONS_LEARNED.md) — production insights and gotchas
+- [Decommission Notes](docs/DECOMMISSION.md) — turning it off: verifying the backup, what it turned out to contain, and the two resources that were named for one app and owned by another
+
+## Tools
+
+- [`tools/decommission_audit.py`](tools/decommission_audit.py) — point it at a GCP project before a teardown and it reports which service accounts and image repositories are shared across services (and so unsafe to delete on a name match), real request counts per service over full log retention, whether traffic is genuine use or background scanning, which public hostnames actually have IAP rather than just the word in their name, and a delete order that takes DNS down before releasing the static IP. Read-only, exits non-zero on a blocking shared dependency.
